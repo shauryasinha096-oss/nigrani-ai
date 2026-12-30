@@ -1,96 +1,87 @@
-# MPLAD AI Guardian
+# Nigrani AI
 
-An explainable Streamlit decision-support MVP for screening MPLADS work recommendation records. It is designed for a hackathon demo and loads the included dataset automatically.
+Nigrani AI is an explainable screening tool for MPLADS (Members of Parliament Local Area Development Scheme) work recommendations. It helps reviewers decide which records to check first, and why.
 
-## Quick start (Mac / Windows / Linux)
+## Problem
+The dataset has 60,359 recommendations. Checking them one by one is impractical, repeated or similar entries are easy to miss, and a score without reasons is of little use to an investigator.
 
-**Recommended:** Python 3.10–3.12.
+## Solution
+The app cleans the data, applies rules and a machine learning model, compares similar entries and presents each flag with its reason and suggested checks.
 
-```bash
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-streamlit run app.py
-```
+## How It Works
+1. Load MPLADS records from CSV
+2. Clean amounts, dates and text
+3. Apply rule checks and Isolation Forest
+4. Compare similar works using fuzzy matching
+5. Score and rank records for review
+6. Investigate, record evidence and export reports
 
-Open the local URL printed by Streamlit (usually `http://localhost:8501`). The included `data/MPLADS.csv` loads automatically. You can replace it using **Data upload** in the sidebar.
+## Features
+| Feature | What it does |
+|---|---|
+| Dashboards | National, state, authority and MP views |
+| MP investigation | Search an MP and review their records |
+| Similar records | Compares descriptions, locations and amounts |
+| Investigation reports | Explains flags and exports PDF |
+| Case queue | Ranks cases and tracks their status |
+| Lifecycle | Shows recorded project stages and pending approvals |
+| Connections | Links MPs, authorities, places and works |
+| Field verification | Saves photos and inspection notes |
+| Copilot | Answers dataset questions without an API key |
+| Public portal | Search without scores or internal notes |
 
-Optional AI explanation (requires an API key):
-```bash
-pip install -r requirements-ai.txt
-```
-Then create `.streamlit/secrets.toml` containing:
-```toml
-ANTHROPIC_API_KEY = "your-api-key"
-```
-Do not share or commit your API key. The dashboard works without it.
+## Detection Signals
+| Signal | Condition |
+|---|---|
+| Exact copy | Same MP, work, location, date and amount |
+| High amount | At least ₹10 lakh and 3× the median for similar work (minimum 10 records) |
+| Missing amount | Zero or blank |
+| Unusual record | Isolation Forest, 2% contamination |
+| Eligibility keyword | Term that needs a guideline check |
+| Work cluster | Repeated same-village, same-amount works in a month |
+| Similar entry | Fuzzy match on description, location and amount |
 
-## Nigrani Copilot (no API key required)
+The 0–100 score sets review priority. It is not a fraud probability.
 
-Open **🛡️ Nigrani Copilot** in the sidebar to ask dataset questions about MPs,
-recommended works, exact duplicate-like records, state trends, approvals and risk flags.
-It runs locally using pandas and the loaded CSV; no Anthropic/OpenAI API key, paid model
-or internet connection is required for these built-in queries.
+## Tech Stack
+Python, Streamlit, pandas, scikit-learn, Plotly and ReportLab.
 
-This is a deterministic data copilot, not a general-purpose generative AI model. It uses
-the currently loaded and role-filtered dataset. The bundled data is not a live government
-feed and does not include actual payments, contractor invoices or inspection evidence.
-Policy/legal eligibility questions require official guidelines to be supplied separately.
+## Installation
+Python 3.10–3.12 is recommended.
 
-## Included data
-`data/MPLADS.csv` is a semicolon-delimited file with 60,359 rows and fields for MP, work description, category, state, constituency, implementing/district authority, local area, recommendation date, allocation amount, IDA approval and work status. `data/allocated_limit_for_mps.csv` is also included as a separate allocation-limit reference file.
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    streamlit run app.py
 
-## Detection signals
-- Duplicate-like records: same MP, work, location, date and amount.
-- High amount vs similar work: at least ₹10 lakh and at least 3× median for the exact work description (minimum 10 comparable records).
-- Zero/missing amount.
-- Isolation Forest unusualness: amount and peer-relative amount compared with work, state and category groups; 2% contamination setting.
-- Eligibility keyword: descriptions containing terms that require a guideline check. A keyword match is not a legal determination.
-- Similar-work cluster: three or more same-MP, same-village, same-work, same-amount recommendations in a month.
+On Windows, activate with `.venv\Scripts\Activate.ps1`.
 
-A weighted 0–100 score prioritises human review. It is not a fraud probability. Approval backlog is shown separately and measured against the latest recommendation date in the dataset, not today's date.
+Run the public portal separately:
 
-## MP investigation workflow
-1. Open **MP investigation** in the sidebar.
-2. Type the first letter(s) of an MP name. The selection list filters by prefix, case-insensitively.
-3. Select a name to see the count of recommendations, recommended amount, duplicate copies, duplicate groups, state coverage, status and IDA approval breakdowns.
-4. Choose a duplicate group to compare the reference row with later repeated rows and download the MP's records.
+    streamlit run public_portal.py
 
-The first row in an exact-match group is only the dataset reference occurrence. It is not independently verified as the first sanctioned work. Repeated rows are not proof of duplicate payments. The dataset does not establish ministerial responsibility or personal wrongdoing.
+To save cases, set the `NIGRANI_INVESTIGATOR_KEY` environment variable.
 
-## Validate the build
-```bash
-python test_detector.py
-python -m py_compile app.py detector.py ui.py command_centre.py scorecard.py photo_check.py ai_review.py
-```
+Optional extras are listed in `requirements-ai.txt` and `requirements-vision.txt`.
 
-## Data limitations
-This file records recommended allocation amounts and workflow status. It does **not** provide actual expenditure/vendor payments, invoices, contractor payments, sanctioned-vs-paid amounts, or physical inspection evidence. This MVP therefore cannot calculate actual expenditure overruns or prove fraud. Flags are audit leads only. The Isolation Forest has no confirmed fraud labels and has not been validated as a fraud classifier.
+## Project Structure
+| File | Purpose |
+|---|---|
+| `app.py` | Main application |
+| `detector.py` | Data cleaning and risk signals |
+| `upgrades.py`, `more.py` | Investigation and analysis pages |
+| `copilot.py` | Dataset question answering |
+| `public_portal.py` | Citizen search |
+| `data/` | MPLADS and allocation-limit CSV files |
 
-## Demo features
-- National/state/authority/MP dashboard and ranked alert queue.
-- MP investigation directory: type a prefix (for example `N`) to filter names, then inspect an evidence summary and duplicate groups.
-- State risk view, AI insights and record-level scorecards.
-- Search, filters and CSV exports.
-- Optional AI explanation via Anthropic API.
-- Nigrani Copilot for local MP/project lookup, duplicate screening and dataset questions (no API key).
-- Local work-photo reuse comparison for up to 40 uploaded images.
+## Limitations
+The data has no actual payments, invoices or inspection evidence, so it cannot prove fraud or cost overruns. Match accuracy has not been measured. District grouping is approximate. The role selector and investigator key are not secure access control. Saved records may be lost on hosted deployments.
 
-The role selector is a demonstration filter, not secure role-based access control. Do not use this MVP to make enforcement decisions without independent verification.
+## Responsible Use
+A flag is a lead for human verification, not a finding of wrongdoing.
 
-
-### Optional photo-reuse checker (OpenCV)
-The main dashboard does not require OpenCV. If you want to enable photo reuse detection, install the optional dependency separately:
-
-```bash
-python -m pip install -r requirements-vision.txt
-```
-
-Then restart Streamlit. If OpenCV is unavailable, the dashboard remains usable and displays installation instructions in the photo-check section.
-
-
-### MP profile photographs
-MP Investigation attempts to retrieve a likely public portrait from Wikipedia and caches the result for 24 hours. If no confident match is found or internet access is unavailable, it displays initials instead. The official Sansad member directory is linked in the profile. A displayed portrait is an identification aid, not an endorsement.
+## Future Scope
+- Measure accuracy on hand-labelled samples
+- Add official state and district boundaries
+- Add secure user accounts
+- Pilot with verified district records
